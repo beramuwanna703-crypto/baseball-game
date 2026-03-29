@@ -1,0 +1,113 @@
+<!-- Casual “Watch & Enjoy” Game Upgrade Pack -->
+
+<style>
+/* ===== CINEMATIC UI ===== */
+.cinematic-bar{
+  background:linear-gradient(90deg,#0f172a,#1e293b);
+  color:#e2e8f0;
+  padding:8px 12px;
+  border-radius:12px;
+  margin-bottom:10px;
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:12px;letter-spacing:.3px
+}
+.big-play{
+  font-size:20px;font-weight:700;
+  padding:10px 12px;border-radius:12px;
+  background:linear-gradient(90deg,#1D9E75,#22c55e);
+  color:white;margin:8px 0;
+  animation:pop .25s ease
+}
+@keyframes pop{from{transform:scale(.95);opacity:.6}to{transform:scale(1);opacity:1}}
+
+.run-flash{background:#ecfeff !important}
+.hr-flash{background:#fef3c7 !important}
+.clutch{color:#ef4444;font-weight:700}
+
+.commentary{
+  font-size:12px;
+  color:#94a3b8;
+  margin-bottom:6px
+}
+
+</style>
+
+<script>
+
+// ===== 実況コメント（ランダム） =====
+const COMMENTARY = {
+  hit:["クリーンヒット！","鋭い打球！","外野を破る！"],
+  hr:["いったーーー！！","完璧な当たり！！","スタンド一直線！！"],
+  clutch:["これは大一番！","勝負どころ！","ここで決めたい！"]
+};
+
+function randComment(type){
+  const arr = COMMENTARY[type]||[];
+  return arr[Math.floor(Math.random()*arr.length)]||"";
+}
+
+// ===== ビッグプレー演出 =====
+function showBigPlay(text,type){
+  const wrap = document.getElementById('game-out');
+  const div = document.createElement('div');
+  div.className='big-play';
+  div.innerHTML = text;
+  if(type==='hr') div.classList.add('hr-flash');
+  if(type==='run') div.classList.add('run-flash');
+  wrap.prepend(div);
+
+  setTimeout(()=>div.remove(),2000);
+}
+
+// ===== 9回専用演出 =====
+function clutchText(inning){
+  if(inning>=9){
+    return `<span class='clutch'>🔥 ${randComment('clutch')}</span>`;
+  }
+  return '';
+}
+
+// ===== 元のsimGame拡張（演出注入） =====
+const _simGame = simGame;
+simGame = function(hName,aName,monthIdx,half){
+  const res = _simGame(hName,aName,monthIdx,half);
+
+  // ビッグプレー検知（簡易）
+  const hrCount = res.allPlays.filter(p=>p.type==='hr').length;
+  if(hrCount>=2){
+    showBigPlay(`💥 花火大会！${hrCount}本塁打！`,'hr');
+  }
+
+  return res;
+}
+
+// ===== ログ演出強化 =====
+const _doGame = doGame;
+doGame = function(){
+  _doGame();
+
+  const log = document.getElementById('plog');
+  if(!log) return;
+
+  const items = log.querySelectorAll('.play-item');
+
+  items.forEach(el=>{
+    if(el.innerText.includes('本塁打')){
+      el.innerHTML = `💥 ${randComment('hr')}｜` + el.innerHTML;
+    }
+    if(el.innerText.includes('安打')){
+      el.innerHTML = `✨ ${randComment('hit')}｜` + el.innerHTML;
+    }
+  });
+
+  // 9回クラッチ表示
+  const clutchMsg = document.createElement('div');
+  clutchMsg.className='commentary';
+  clutchMsg.innerHTML = clutchText(9);
+
+  document.getElementById('game-out').prepend(clutchMsg);
+}
+
+</script>
+
+<!-- Focus: 見て楽しい / 演出ドリブン / 脳汁系 -->
